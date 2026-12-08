@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Дни рождения</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#040a16">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{
+  --ink:#eceadf; --dim:#7e8aa0; --cell:#b9c2d4; --panel:#101d33;
+  --gold:#e8c25a; --lime:#c9d96a; --purple:#b39ddb; --teal:#4db6ac;
+  --pink:#e57f84; --cyan:#8fd8d2; --orange:#f2a65a; --blue:#9ab8e8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:-apple-system,'Segoe UI',Roboto,sans-serif;
+  color:var(--ink);
+  background:linear-gradient(180deg,#0d1d3a 0%,#081426 45%,#040a16 100%);
+  background-attachment:fixed;
+  min-height:100%;
+  overflow-x:hidden;
+}
+/* звёзды */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%,#fff8 50%,transparent 51%),
+    radial-gradient(1px 1px at 34% 8%,#fff6 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 58% 14%,#fff5 50%,transparent 51%),
+    radial-gradient(1px 1px at 76% 26%,#fff7 50%,transparent 51%),
+    radial-gradient(1px 1px at 88% 9%,#fff5 50%,transparent 51%),
+    radial-gradient(1px 1px at 22% 42%,#fff4 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 66% 48%,#fff4 50%,transparent 51%),
+    radial-gradient(1px 1px at 44% 66%,#fff3 50%,transparent 51%),
+    radial-gradient(1px 1px at 8% 78%,#fff4 50%,transparent 51%),
+    radial-gradient(1px 1px at 92% 58%,#fff3 50%,transparent 51%);
+}
+/* тёплое свечение по углам, как на постере */
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(220px 180px at 0% 40%,rgba(232,194,90,.14),transparent 70%),
+    radial-gradient(260px 200px at 100% 62%,rgba(229,127,132,.10),transparent 70%),
+    radial-gradient(200px 160px at 30% 100%,rgba(179,157,219,.10),transparent 70%);
+}
+.app{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding-bottom:40px}
+
+/* луна */
+.moon{
+  position:fixed;top:22px;right:20px;width:104px;height:104px;border-radius:50%;
+  background:radial-gradient(circle at 38% 34%,#f7f3e6 0%,#e8e2cf 38%,#b8b2a0 68%,#8f897b 100%);
+  box-shadow:0 0 46px 10px rgba(247,243,230,.22),0 0 120px 40px rgba(247,243,230,.10);
+  z-index:0;
+}
+.moon::before{
+  content:'';position:absolute;inset:0;border-radius:50%;
+  background:
+    radial-gradient(9px 9px at 30% 55%,rgba(120,114,100,.45),transparent 60%),
+    radial-gradient(6px 6px at 55% 30%,rgba(120,114,100,.40),transparent 60%),
+    radial-gradient(7px 7px at 62% 62%,rgba(120,114,100,.35),transparent 60%),
+    radial-gradient(5px 5px at 44% 74%,rgba(120,114,100,.35),transparent 60%);
+}
+
+header{padding:26px 16px 6px;text-align:center}
+header h1{
+  font-family:Georgia,'Times New Roman',serif;font-weight:500;
+  font-size:clamp(24px,5vw,34px);letter-spacing:.02em;color:#f2ecda;
+  text-shadow:0 2px 12px rgba(0,0,0,.6);
+}
+header .year{font-family:Georgia,serif;font-size:clamp(16px,3.4vw,22px);color:#cfd6e4;margin-top:4px}
+
+/* сетка месяцев */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:30px 16px;padding:22px 14px 60px}
+@media (max-width:560px){.grid{gap:24px 6px}}
+.month h3{
+  font-family:Georgia,serif;font-weight:500;text-align:center;
+  color:#efe8d5;font-size:clamp(13px,2.6vw,18px);margin-bottom:7px;
+  text-shadow:0 1px 8px rgba(0,0,0,.5);
+}
+.wd{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:5px}
+.wd span{text-align:center;font-size:clamp(6px,1.3vw,9px);color:var(--dim)}
+.days{position:relative;display:grid;grid-template-columns:repeat(7,1fr);row-gap:8px}
+.day{position:relative;height:clamp(20px,4vw,30px);text-align:center;line-height:1.35;
+     font-size:clamp(8px,1.7vw,12px);color:var(--cell)}
+.day.empty{visibility:hidden}
+.day.today{color:#ff8a80;font-weight:700;text-shadow:0 0 8px rgba(255,90,70,.8)}
+
+/* шарик */
+.balloon{position:absolute;width:clamp(24px,5vw,38px);height:clamp(31px,6.4vw,48px);
+  transform:translate(-50%,-46%);z-index:3;cursor:pointer;user-select:none;-webkit-user-select:none}
+.balloon .body{
+  position:relative;width:100%;height:100%;
+  border-radius:50% 50% 47% 47% / 43% 43% 58% 58%;
+  background:
+    radial-gradient(circle at 32% 26%,rgba(255,255,255,.9) 0%,rgba(255,255,255,.25) 22%,transparent 45%),
+    radial-gradient(circle at 50% 45%,var(--c) 0%,var(--cd) 95%);
+  box-shadow:0 5px 16px rgba(0,0,0,.55),inset -4px -7px 12px rgba(0,0,0,.30),inset 3px 4px 8px rgba(255,255,255,.18);
+  display:flex;align-items:center;justify-content:center;
+  font-family:Georgia,serif;font-size:clamp(10px,2.1vw,15px);color:#fff;
+  text-shadow:0 1px 3px rgba(0,0,0,.55);
+}
+.balloon .body::after{ /* узелок */
+  content:'';position:absolute;bottom:-3px;left:50%;transform:translateX(-50%);
+  width:6px;height:5px;background:var(--cd);
+  clip-path:polygon(50% 0,100% 100%,0 100%);
+}
+.balloon .str{ /* нитка */
+  position:absolute;top:calc(100% - 2px);left:50%;width:15px;height:clamp(18px,3.4vw,26px);
+  border-bottom:1px solid rgba(240,236,220,.55);border-left:1px solid rgba(240,236,220,.55);
+  border-bottom-left-radius:100% 90%;transform:translateX(-14px);
+}
+.balloon.today .body{box-shadow:0 0 0 2px rgba(255,120,100,.85),0 0 22px 6px rgba(255,110,90,.45),0 5px 16px rgba(0,0,0,.55);
+  animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 2px rgba(255,120,100,.4),0 0 30px 10px rgba(255,110,90,.55),0 5px 16px rgba(0,0,0,.55)}}
+
+/* кнопки */
+.fab{
+  position:fixed;right:18px;bottom:26px;width:56px;height:56px;border-radius:50%;
+  border:none;cursor:pointer;z-index:20;font-size:28px;color:#2b1c00;
+  background:radial-gradient(circle at 32% 28%,#ffe9a8,#e8c25a 55%,#c89b2e);
+  box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 26px rgba(232,194,90,.35);
+}
+.ghost{
+  display:block;margin:6px auto 30px;padding:9px 20px;border-radius:22px;
+  border:1px solid rgba(240,236,220,.3);background:rgba(255,255,255,.05);
+  color:var(--ink);font-size:14px;cursor:pointer;
+}
+
+/* модалка добавления */
+.overlay{position:fixed;inset:0;background:rgba(2,6,14,.72);backdrop-filter:blur(3px);
+  display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+.overlay.open{display:flex}
+.modal{width:min(360px,100%);background:linear-gradient(180deg,#16264a,#0c1830);
+  border:1px solid rgba(240,236,220,.18);border-radius:18px;padding:22px;
+  box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.modal h2{font-family:Georgia,serif;font-weight:500;font-size:20px;text-align:center;color:#f2ecda;margin-bottom:16px}
+.modal label{display:block;font-size:12px;color:var(--dim);margin:10px 0 4px}
+.modal input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(240,236,220,.25);
+  background:rgba(255,255,255,.06);color:var(--ink);font-size:15px;outline:none}
+.modal input:focus{border-color:var(--gold)}
+.colors{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.colors i{width:26px;height:26px;border-radius:50%;cursor:pointer;display:block;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.75),transparent 45%),var(--c);
+  border:2px solid transparent}
+.colors i.sel{border-color:#fff}
+.modal .row{display:flex;gap:10px;margin-top:18px}
+.modal button{flex:1;padding:11px;border-radius:12px;border:none;cursor:pointer;font-size:15px}
+.btn-save{background:radial-gradient(circle at 32% 28%,#ffe9a8,#e8c25a 55%,#c89b2e);color:#2b1c00;font-weight:600}
+.btn-cancel{background:rgba(255,255,255,.08);color:var(--ink)}
+
+/* список и тост */
+.list{max-width:520px;margin:0 auto;padding:0 16px}
+.list h4{font-family:Georgia,serif;color:#efe8d5;font-weight:500;text-align:center;margin:8px 0 12px}
+.list ul{list-style:none}
+.list li{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid rgba(240,236,220,.08);font-size:15px}
+.dot{width:16px;height:20px;border-radius:50% 50% 47% 47%/43% 43% 58% 58%;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.8),transparent 45%),var(--c)}
+.list .del{margin-left:auto;background:none;border:none;color:#ff8a80;cursor:pointer;font-size:14px}
+.empty-note{text-align:center;color:var(--dim);font-size:14px;padding:14px 0}
+
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);
+  max-width:min(92vw,420px);background:#f5f1e4;color:#1c2333;padding:14px 18px;border-radius:14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:.3s;z-index:40;font-size:15px}
+#toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
+#toast .t-del{margin-top:8px;display:inline-block;padding:6px 14px;border-radius:10px;border:none;
+  background:#e57f84;color:#fff;cursor:pointer;font-size:13px}
+</style>
+</head>
+<body>
+<div class="moon"></div>
+<div class="app">
+  <header>
+    <h1>&laquo;Дни рождения&raquo;</h1>
+    <div class="year" id="year"></div>
+  </header>
+  <div class="grid" id="grid"></div>
+  <div class="list">
+    <h4>Все именинники</h4>
+    <ul id="list"></ul>
+  </div>
+  <button class="ghost" id="askPerm">Включить напоминания</button>
+</div>
+
+<button class="fab" id="fab" title="Добавить день рождения">+</button>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2>Новый день рождения</h2>
+    <label>Имя</label>
+    <input id="fName" maxlength="30" placeholder="Например, Анна">
+    <label>Дата</label>
+    <input id="fDate" type="date">
+    <label>Цвет шарика</label>
+    <div class="colors" id="colors"></div>
+    <div class="row">
+      <button class="btn-cancel" id="mCancel">Отмена</button>
+      <button class="btn-save" id="mSave">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const PALETTE=['#e8c25a','#c9d96a','#b39ddb','#4db6ac','#e57f84','#8fd8d2','#f2a65a','#9ab8e8'];
+const MONTHS=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const WD=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const store={
+  get(){try{return JSON.parse(localStorage.getItem('bdays')||'[]')}catch(e){return[]}},
+  set(v){localStorage.setItem('bdays',JSON.stringify(v))}
+};
+let birthdays=store.get().map(b=>typeof b==='string'?legacy(b):b);
+function legacy(s){ // старый формат "2026-08-08" -> повторяющийся ежегодно
+  const[,m,d]=s.split('-');return{name:'День рождения',md:m+'-'+d,color:PALETTE[0]};
+}
+const $=s=>document.querySelector(s);
+const YEAR=new Date().getFullYear();
+$('#year').textContent=YEAR;
+
+function mdOf(date){return String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0')}
+const todayKey=mdOf(new Date());
+
+function shade(hex,f){ // затемнение цвета
+  const n=parseInt(hex.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;
+  return'rgb('+r*f+','+g*f+','+b*f+')';
+}
+function renderCalendar(){
+  const grid=$('#grid');grid.innerHTML='';
+  for(let m=0;m<12;m++){
+    const first=new Date(YEAR,m,1);
+    const daysInMonth=new Date(YEAR,m+1,0).getDate();
+    let offset=(first.getDay()+6)%7; // неделя с Пн
+    const box=document.createElement('section');box.className='month';
+    box.innerHTML='<h3>'+MONTHS[m]+'</h3><div class="wd">'+WD.map(w=>'<span>'+w+'</span>').join('')+'</div><div class="days"></div>';
+    const days=box.querySelector('.days');
+    for(let i=0;i<offset;i++){const e=document.createElement('span');e.className='day empty';days.appendChild(e)}
+    for(let d=1;d<=daysInMonth;d++){
+      const c=document.createElement('span');c.className='day';
+      c.textContent=d;
+      if(mdOf({getMonth:()=>m,getDate:()=>d})===todayKey)c.classList.add('today');
+      c.dataset.day=d;
+      days.appendChild(c);
+    }
+    // шарики месяца — раскладываем с горизонтальным разъездом
+    const inMonth=birthdays.map((b,i)=>({b,i})).filter(x=>x.b.md.slice(0,2)===String(m+1).padStart(2,'0'));
+    inMonth.forEach((x,k)=>{
+      const d=+x.b.md.slice(3,5);
+      const cell=box.querySelector('.day[data-day="'+d+'"]');
+      if(!cell)return;
+      const n=inMonth.length;
+      const off=(k-(n-1)/2)*(n>1?26:0);
+      const el=document.createElement('div');
+      el.className='balloon'+(x.b.md===todayKey?' today':'');
+      el.style.setProperty('--c',x.b.color);
+      el.style.setProperty('--cd',shade(x.b.color,.55));
+      el.style.left='calc(50% + '+off+'px)';
+      el.innerHTML='<div class="body">'+x.b.name.charAt(0).toUpperCase()+'</div><div class="str"></div>';
+      el.title=x.b.name;
+      el.addEventListener('click',()=>showPerson(x.b,x.i));
+      cell.appendChild(el);
+    });
+    grid.appendChild(box);
+  }
+}
+function renderList(){
+  const ul=$('#list');ul.innerHTML='';
+  if(!birthdays.length){ul.innerHTML='<div class="empty-note">Пока никого нет — добавьте первого шарик 🎈</div>'.replace(' шарик',' шарик');return}
+  const sorted=[...birthdays].sort((a,b)=>a.md.localeCompare(b.md));
+  sorted.forEach(b=>{
+    const li=document.createElement('li');
+    li.innerHTML='<span class="dot" style="--c:'+b.color+'"></span><span>'+b.name+' — '+b.md.split('-').reverse().join('.')+'</span><button class="del">удалить</button>';
+    li.querySelector('.del').onclick=()=>{
+      birthdays=birthdays.filter(x=>x!==b);store.set(birthdays);renderCalendar();renderList();
+    };
+    ul.appendChild(li);
+  });
+}
+let toastTimer;
+function toast(html,ms=4000){
+  const t=$('#toast');t.innerHTML=html;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),ms);
+}
+function showPerson(b,i){
+  const next=new Date(YEAR,+b.md.slice(0,2)-1,+b.md.slice(3,5));
+  if(next<new Date(new Date().toDateString()))next.setFullYear(YEAR+1);
+  const days=Math.round((next-new Date(new Date().toDateString()))/864e5);
+  toast('<b>'+b.name+'</b> — '+b.md.split('-').reverse().join('.')+
+    (days===0?' · сегодня! 🎉':' · через '+days+' дн.')+
+    '<br><button class="t-del">Удалить</button>');
+  $('#toast .t-del').onclick=()=>{birthdays.splice(i,1);store.set(birthdays);renderCalendar();renderList();toast('Удалено',2000)};
+}
+// модалка
+let pickColor=PALETTE[birthdays.length%PALETTE.length];
+const colorsBox=$('#colors');
+PALETTE.forEach(c=>{
+  const i=document.createElement('i');i.style.setProperty('--c',c);
+  if(c===pickColor)i.classList.add('sel');
+  i.onclick=()=>{pickColor=c;colorsBox.querySelectorAll('i').forEach(x=>x.classList.remove('sel'));i.classList.add('sel')};
+  colorsBox.appendChild(i);
+});
+$('#fab').onclick=()=>{$('#overlay').classList.add('open');$('#fName').focus();
+  if('Notification'in window&&Notification.permission==='default')Notification.requestPermission()};
+$('#mCancel').onclick=()=>$('#overlay').classList.remove('open');
+$('#overlay').addEventListener('click',e=>{if(e.target===e.currentTarget)$('#overlay').classList.remove('open')});
+$('#mSave').onclick=()=>{
+  const name=$('#fName').value.trim(),date=$('#fDate').value;
+  if(!name||!date){toast('Заполните имя и дату');return}
+  const[,m,d]=date.split('-');
+  birthdays.push({name,md:m+'-'+d,color:pickColor});
+  pickColor=PALETTE[birthdays.length%PALETTE.length];
+  colorsBox.querySelectorAll('i').forEach((el,k)=>el.classList.toggle('sel',PALETTE[k]===pickColor));
+  store.set(birthdays);
+  $('#overlay').classList.remove('open');
+  $('#fName').value='';$('#fDate').value='';
+  renderCalendar();renderList();
+};
+$('#askPerm').onclick=()=>{
+  if(!('Notification'in window)){toast('Уведомления не поддерживаются этим браузером');return}
+  Notification.requestPermission().then(p=>{
+    toast(p==='granted'?'Уведомления включены':'Разрешение не выдано — напоминание покажу на экране');
+    if(p==='granted')checkToday(true);
+  });
+};
+function notify(title,body){
+  if('Notification'in window&&Notification.permission==='granted'){
+    try{new Notification(title,{body,icon:'icons/icon-192.png'})}catch(e){}
+  }
+}
+function checkToday(force){
+  const who=birthdays.filter(b=>b.md===todayKey);
+  if(!who.length)return;
+  const flag='notified_'+todayKey;
+  if(!localStorage.getItem(flag)||force){
+    localStorage.setItem(flag,'1');
+    notify('Дни рождения 🎈','Сегодня праздник у: '+who.map(b=>b.name).join(', ')+'!');
+    toast('🎈 Сегодня день рождения у <b>'+who.map(b=>b.name).join(', ')+'</b>!',8000);
+  }else if(who.length){
+    toast('🎈 Сегодня день рождения у <b>'+who.map(b=>b.name).join(', ')+'</b>!',8000);
+  }
+}
+renderCalendar();renderList();checkToday(false);
+
+// PWA
+if('serviceWorker'in navigator)navigator.serviceWorker.register('service-worker.js');
+</script>
+</body>
+</html>
